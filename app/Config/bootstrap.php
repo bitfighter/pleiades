@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * This file is loaded automatically by the app/webroot/index.php file after core.php
  *
@@ -73,7 +75,7 @@ Cache::config('default', array('engine' => 'File'));
  */
 
 /**
- * You can attach event listeners to the request lifecyle as Dispatcher Filter . By Default CakePHP bundles two filters:
+ * You can attach event listeners to the request lifecycle as Dispatcher Filter . By Default CakePHP bundles two filters:
  *
  * - AssetDispatcher filter will serve your asset files (css, images, js, etc) from your themes and plugins
  * - CacheDispatcher filter will read the Cache.check configure variable and try to serve cached content generated from controllers
@@ -120,20 +122,7 @@ Configure::write('App.gametype_prefix_to_pretty_name_map', array(
         'ZoneControl' => 'Zone Control'
 ));
 
-Configure::write('App.gametype_pretty_name_to_abbreviation_map', array(
-        'Bit Match' => 'BM',
-        'Nexus' => 'NEX',
-        'Hold The Flag' => 'HTF',
-        'Capture The Flag' => 'CTF',
-        'Core' => 'COR',
-        'Rabbit' => 'RAB',
-        'Retrieve' => 'RET',
-        'Soccer' => 'SOC',
-        'Zone Control' => 'ZC'
-));
-
 Configure::write('Phpbb.admin_group', 5);
-Configure::write('App.user_db_config', 'forum');
 
 CakePlugin::load('DebugKit');
 CakePlugin::load('Search');

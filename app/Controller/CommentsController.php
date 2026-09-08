@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 App::uses('AppController', 'Controller');
 /**
  * Comments Controller
@@ -22,14 +24,12 @@ class CommentsController extends AppController {
         $this->Comment->set($this->request->data['Comment']);
         $this->Comment->set('user_id', $this->Auth->user('user_id'));
 	
-	echo "here";
-	
         if(!$this->Comment->save()) {
             throw new BadRequestException("Unable to save comment.");
         }
 
         $this->Session->setFlash('Comment added successfully');
-        return $this->redirect($this->referer());
+        return $this->redirect($this->referer('/', true));
     }
     
     public function delete($id) {
@@ -47,6 +47,6 @@ class CommentsController extends AppController {
     	}
 
     	$this->Comment->delete($id);
-        return $this->redirect($this->referer());
+        return $this->redirect($this->referer('/', true));
     }
 }

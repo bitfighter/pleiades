@@ -6,38 +6,45 @@
 
 ### Dependencies
 
- * PHP, MySQL, Apache, all properly configured
- * Apache mod_rewrite enabled
- * `Override` enabled so that the root `.htaccess` takes effect
- * PHP GD module
- * Functional PhpBB3 instance
- * Git (for retrieving dependencies as submodules)
- * A database for Pleiades (you should probably call it `pleiades`)
+- PHP (PHP 8.1+ recommended; PHP 8.1–8.4 supported)
+- PHP extensions: `gd`, `pdo`, `pdo_mysql`, `zip`
+- Composer (for PHP dependency and plugin installer management)
+- Node.js & npm (for frontend asset management)
+- MySQL / MariaDB database server
+- Apache with `mod_rewrite` and `AllowOverride All` (or PHP built-in web server for local development)
+- Functional phpBB3 instance (for user authentication)
+- Git (for submodules)
+- A database for Pleiades (e.g. `pleiades`) and phpBB (`phpbb`)
 
 ### Development Dependencies
 
- * PHPUnit from phpunit.de
- * XDebug (available as `php-xdebug` in Debian)
- * A test database (you should probably call it `pleiades_test`)
- * The `compass` gem from rubygems.org
+- A test database (e.g. `pleiades_test`)
+- The `compass` gem from rubygems.org (for SASS stylesheet compilation)
 
 ### Instructions
 
- 1. Checkout the repo into a suitable directory (you **need** to actually check it out via `git`).
- 2. `cd` in to the repo.
- 3. `git submodule init` and then `git submodule update`.
- 4. `cd app/Config` and `cp database.php.default database.php`.
- 5. Edit database.php as needed with MySQL or other database info.
- 6. If this is a production server, edit core.php and change `Configure::write('debug', 2);` to `Configure::write('debug', 0);`
- 7. Load the schema into the DB: `mysql -uroot -proot pleiades < schema.sql`
- 8. It should run now!
+ 1. Clone the repo: `git clone https://github.com/bitfighter/pleiades.git`
+ 2. `cd pleiades`
+ 3. Initialize and update submodules: `git submodule update --init --recursive`
+    *(Note: CakePHP core is maintained as a submodule at `cakephp/` pinned to CakePHP 2.10.24).*
+ 4. Install PHP dependencies: `composer install`
+ 5. Install and build frontend assets: `npm install`
+ 6. Copy database configuration template: `cp app/Config/database.php.default app/Config/database.php`
+ 7. Edit `app/Config/database.php` with your MySQL connection details for both the `default` and `forum` datasources.
+ 8. If this is a production server, edit `app/Config/core.php` and set `Configure::write('debug', 0);`.
+ 9. Initialize the database schema: `./app/Console/cake schema create`
+ 10. Point your web server document root to `app/webroot` (or run `php -S localhost:8000 -t app/webroot` for local testing).
 
 ### Development instructions
 
- 8. To run tests, visit `localhost/pleiades/test.php`. If any of them fail, expect trouble.
- 9. To work on the stylesheets, run `compass watch sass` from the root directory, and edit `sass/src/pleiades.scss`
- 10. Hackity hack, and send your pull requests to kaen on github :)
- 11. If you have ssh access with a configured pubkey on bitfighter.org, simply running `./deploy.sh` will update the server from the github repo.
+ 1. To lint PHP syntax across all files: `find app -name "*.php" -exec php -l {} +`
+ 2. To work on the stylesheets, run `compass watch sass` from the root directory and edit `sass/src/pleiades.scss`.
+ 3. Hackity hack, and send your pull requests to bitfighter on github :)
+ 4. Deploy script: `./deploy.sh` updates the production server.
+
+## Maintenance Notes
+
+For maintenance guidelines and instructions for AI coding assistants working on this codebase, see [AGENTS.md](AGENTS.md).
 
 ## Acknowledgements
 

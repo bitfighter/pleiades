@@ -1,16 +1,7 @@
 <?php
-App::uses('AppController', 'Controller');
+declare(strict_types=1);
 
-function array_flatten($arr) {
-    $arr = array_values($arr);
-    while (list($k,$v)=each($arr)) {
-        if (is_array($v)) {
-            array_splice($arr,$k,1,$v);
-            next($arr);
-        }
-    }
-    return $arr;
-}
+App::uses('AppController', 'Controller');
 
 class LevelsController extends AppController {
     public $components = array('Search.Prg');
@@ -26,14 +17,26 @@ class LevelsController extends AppController {
             )
     );
 
-    function _checkFile($field) {
+    protected function _arrayFlatten(array $arr): array {
+        $result = array();
+        foreach ($arr as $item) {
+            if (is_array($item)) {
+                $result = array_merge($result, $this->_arrayFlatten($item));
+            } else {
+                $result[] = $item;
+            }
+        }
+        return $result;
+    }
+
+    protected function _checkFile(string $field): bool {
         if(!isset($this->request->data['Level'][$field.'File'])) {
             return false;
         }
 
         $arr = $this->request->data['Level'][$field.'File'];
 
-        if ((isset($arr['error']) && $arr['error'] == 0) ||
+        if ((isset($arr['error']) && $arr['error'] === UPLOAD_ERR_OK) ||
                 (!empty( $arr['tmp_name']) && $arr['tmp_name'] != 'none')
         ) {
             if(is_uploaded_file($arr['tmp_name'])) {
@@ -48,8 +51,8 @@ class LevelsController extends AppController {
     }
 
     // gets a level by id and returns appropriate errors
-    function _getLevel($id) {
-        if($id == null) {
+    protected function _getLevel($id) {
+        if($id === null) {
             throw new BadRequestException('You must specify a level');
         }
 
@@ -70,16 +73,21 @@ class LevelsController extends AppController {
      * Attempts to read the uploaded screenshot (as a PNG image), then resizes it and
      * creates a thumbnail as needed.
      */
-    function _getScreenshot() {
+    protected function _getScreenshot() {
         if ($this->_isValidUpload('screenshot')) {
             $arr = $this->request->data['Level']['screenshot'];
-            $parts = pathinfo($arr['name']);
-            $newFileName = time() . '.' . $parts['extension'];
+
+            $imageInfo = @getimagesize($arr['tmp_name']);
+            if (!$imageInfo || $imageInfo[2] !== IMAGETYPE_PNG) {
+                return false;
+            }
+
+            $newFileName = uniqid('screenshot_', true) . '.png';
             $newPath = APP . 'webroot' . DS . 'img' . DS . $newFileName;
             $newThumbnailPath = APP . 'webroot' . DS . 'img' . DS . 't' .  $newFileName;
 
-            $source = imagecreatefrompng($arr['tmp_name']);
-            if(!is_resource($source)) {
+            $source = @imagecreatefrompng($arr['tmp_name']);
+            if(!$source) {
                 return false;
             }
             $sourceWidth = imagesx($source);
@@ -87,8 +95,8 @@ class LevelsController extends AppController {
 
             // resize image
             $resizeRatio = max(1, $sourceWidth / 800, $sourceHeight / 600);
-            $destWidth = $sourceWidth / $resizeRatio;
-            $destHeight = $sourceHeight / $resizeRatio;
+            $destWidth = (int)($sourceWidth / $resizeRatio);
+            $destHeight = (int)($sourceHeight / $resizeRatio);
 
             $dest = imagecreatetruecolor($destWidth, $destHeight);
             imagecopyresampled(
@@ -104,8 +112,8 @@ class LevelsController extends AppController {
 
             // create thumbnail
             $resizeRatio = max(1, $sourceWidth / 200, $sourceHeight / 150);
-            $thumbWidth = $sourceWidth / $resizeRatio;
-            $thumbHeight = $sourceHeight / $resizeRatio;
+            $thumbWidth = (int)($sourceWidth / $resizeRatio);
+            $thumbHeight = (int)($sourceHeight / $resizeRatio);
 
             $thumb = imagecreatetruecolor($thumbWidth, $thumbHeight);
             imagecopyresampled(
@@ -122,22 +130,27 @@ class LevelsController extends AppController {
             $this->request->data['Level']['screenshot_filename'] = $newFileName;
             return $newFileName;
         }
+        return false;
     }
 
     /**
      * Checks that the file uploaded as Level.$field exists and
      * is actually an uploaded file.
      */
-    function _isValidUpload($field) {
+    protected function _isValidUpload(string $field): bool {
+        if (!isset($this->request->data['Level'][$field])) {
+            return false;
+        }
         $arr = $this->request->data['Level'][$field];
         return is_array($arr)
-               && !$arr['error']
+               && isset($arr['error'])
+               && $arr['error'] === UPLOAD_ERR_OK
                && !empty($arr['tmp_name'])
-               && $arr['tmp_name'] != 'none';
-               // && is_uploaded_file($arr['tmp_name']);
+               && $arr['tmp_name'] !== 'none'
+               && is_uploaded_file($arr['tmp_name']);
     }
 
-    function _performUpload() {
+    protected function _performUpload() {
         if(!$this->Auth->loggedIn()) {
             if(!$this->Auth->login()) {
                 throw new ForbiddenException('You must be logged in');
@@ -184,10 +197,10 @@ class LevelsController extends AppController {
     public function beforeFilter() {
         parent::beforeFilter();
         $this->Auth->deny();
-        $this->Auth->allow('upload', 'download', 'raw', 'index', 'view', 'add', 'search', 'rate', 'all');
+        $this->Auth->allow('upload', 'download', 'raw', 'index', 'view', 'search', 'rate', 'all');
 
         if($this->Auth->loggedIn()) {
-            $this->Auth->allow('edit');
+            $this->Auth->allow('edit', 'add', 'massupload');
         }
     }
 
@@ -220,21 +233,18 @@ class LevelsController extends AppController {
                     )),
                     'Highest Rated' => $this->Level->find('all', array(
                             'fields' => $fields,
-                            'order' => 'Level.last_updated DESC',
                             'order' => 'Level.rating DESC',
                             'recursive' => 1,
                             'limit' => 8
                     )),
                     'Most Downloaded' => $this->Level->find('all', array(
                             'fields' => $fields,
-                            'order' => 'Level.last_updated DESC',
                             'order' => 'Level.downloads DESC',
                             'recursive' => 1,
                             'limit' => 8
                     )),
                     'Random' => $this->Level->find('all', array(
                             'fields' => $fields,
-                            'order' => 'Level.last_updated DESC',
                             'order' => 'RAND()',
                             'recursive' => 1,
                             'limit' => 8
@@ -329,10 +339,14 @@ class LevelsController extends AppController {
             $this->Session->setFlash($err);
             throw new BadRequestException($err);
         }
-        return $this->redirect($this->referer());
+        return $this->redirect($this->referer('/', true));
     }
 
     public function add() {
+        if(!$this->Auth->loggedIn() && !$this->Auth->login()) {
+            throw new ForbiddenException('You must be logged in to upload a level.');
+        }
+
         if($this->request->is('post')) {
             $this->Level->create();
             $this->Level->set('user_id', $this->Auth->user('user_id'));
@@ -387,9 +401,14 @@ class LevelsController extends AppController {
 
         $levelName = $level['Level']['level_filename'];
 
-        $tmp = tempnam('/tmp', 'levelzip_');
+        $tmp = tempnam(sys_get_temp_dir(), 'levelzip_');
         $zip = new ZipArchive();
-        $zip->open($tmp, ZIPARCHIVE::OVERWRITE);
+        if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if (file_exists($tmp)) {
+                @unlink($tmp);
+            }
+            throw new InternalErrorException('Could not create zip archive');
+        }
         $zip->addFromString($levelName, $level['Level']['content']);
 
         if(!empty($level['Level']['levelgen'])) {
@@ -397,6 +416,12 @@ class LevelsController extends AppController {
         }
 
         $zip->close();
+
+        register_shutdown_function(function() use ($tmp) {
+            if (file_exists($tmp)) {
+                @unlink($tmp);
+            }
+        });
 
         $filename = preg_replace('/\.level$/', '', $levelName) . '.zip';
         $this->response->file($tmp, array('download' => true, 'name' => $filename));
@@ -443,7 +468,7 @@ class LevelsController extends AppController {
             $filename = $this->request->data['Level']['zipFile']['tmp_name'];
 
             $zip = new ZipArchive();
-            if(!$zip->open($filename)) {
+            if ($zip->open($filename) !== true) {
                 throw new BadRequestException('Invalid .zip file');
             }
 
@@ -485,11 +510,11 @@ class LevelsController extends AppController {
                     $matches = array();
                     if(preg_match('/Script +([^ \n]+)/', $entryContents, $matches) && sizeof($matches) > 1 && !empty($matches[1])) {
                         // we only look in the current directory for levelgen files, so we'll build our search path
-                        $dir_parts = split(DS, $entryFilename);
+                        $dir_parts = explode('/', $entryFilename);
                         array_pop($dir_parts);
-                        $dir = implode(DS, $dir_parts);
+                        $dir = implode('/', $dir_parts);
                         $levelgenFilename = trim(preg_replace('/\.levelgen$/', '', $matches[1]));
-                        $target = $dir . DS . $levelgenFilename;
+                        $target = !empty($dir) ? $dir . '/' . $levelgenFilename : $levelgenFilename;
 
                         // the client checks for $file.levelgen and then for $file, so we'll do the same
                         $levelgenContents = $zip->getFromName($target . '.levelgen');
@@ -507,7 +532,7 @@ class LevelsController extends AppController {
                     $this->Level->validationErrors = array();
                     $level = $this->_performUpload();
                     if(!$level) {
-                        $info['errors'] = array_merge($info['errors'], array_flatten($this->Level->validationErrors));
+                        $info['errors'] = array_merge($info['errors'], $this->_arrayFlatten($this->Level->validationErrors));
                     } else {
                         $info['name'] = $level['Level']['name'];
                         $info['id'] = $level['Level']['id'];

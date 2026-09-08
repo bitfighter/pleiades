@@ -1,6 +1,10 @@
 <?php
+declare(strict_types=1);
+
+App::uses('Controller', 'Controller');
+
 class AppController extends Controller{
-    var $components = array(
+    public $components = array(
             'DebugKit.Toolbar',
             'Auth'=> array(
                     'authenticate' => array(
@@ -13,7 +17,7 @@ class AppController extends Controller{
             'Session'
     );
 
-    var $helpers = array(
+    public $helpers = array(
             'Js',
             'Html'
     );
@@ -25,7 +29,7 @@ class AppController extends Controller{
 
         $this->set('currentUserId', $this->Auth->user('user_id'));
         $this->set('currentUserName', $this->Auth->user('username'));
-        $this->set('isAdmin', $this->Session->read('isAdmin'));
+        $this->set('isAdmin', $this->isAdmin());
 
         if($this->Auth->user('user_id')) {
             $Notification = ClassRegistry::init('Notification');
@@ -33,7 +37,7 @@ class AppController extends Controller{
         }
     }
 
-    public function isAdmin() {
-        return $this->Session->read('isAdmin');
+    public function isAdmin(): bool {
+        return (bool)($this->Auth->user('user_id') && $this->Session->read('isAdmin'));
     }
 }

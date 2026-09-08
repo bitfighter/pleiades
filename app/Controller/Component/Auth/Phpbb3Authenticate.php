@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 App::uses('BaseAuthenticate', 'Controller/Component/Auth');
 
 class Phpbb3Authenticate extends BaseAuthenticate {
@@ -53,8 +55,11 @@ class Phpbb3Authenticate extends BaseAuthenticate {
     }
 
     // from phpbb code
-    function _phpbb_check_hash($password, $hash)
+    protected function _phpbb_check_hash(string $password, ?string $hash): bool
     {
+        if ($hash === null) {
+            return false;
+        }
         $itoa64 = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
         if (strlen($hash) == 34)
         {
@@ -65,45 +70,7 @@ class Phpbb3Authenticate extends BaseAuthenticate {
     }
 
     // from phpbb code
-    function _phpbb_hash($password)
-    {
-        $itoa64 = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-
-        // customized here
-        $random_state = $this->unique_id();
-        $random = '';
-        $count = 6;
-
-        if (($fh = @fopen('/dev/urandom', 'rb')))
-        {
-            $random = fread($fh, $count);
-            fclose($fh);
-        }
-
-        if (strlen($random) < $count)
-        {
-            $random = '';
-
-            for ($i = 0; $i < $count; $i += 16)
-            {
-                $random_state = md5($this->unique_id() . $random_state);
-                $random .= pack('H*', md5($random_state));
-            }
-            $random = substr($random, 0, $count);
-        }
-
-        $hash = $this->_hash_crypt_private($password, $this->_hash_gensalt_private($random, $itoa64), $itoa64);
-
-        if (strlen($hash) == 34)
-        {
-            return $hash;
-        }
-
-        return md5($password);
-    }
-
-    // from phpbb code
-    function _hash_crypt_private($password, $setting, &$itoa64)
+    protected function _hash_crypt_private(string $password, string $setting, string $itoa64): string
     {
         $output = '*';
 
@@ -162,22 +129,7 @@ class Phpbb3Authenticate extends BaseAuthenticate {
     }
 
     // from phpbb code
-    function _hash_gensalt_private($input, &$itoa64, $iteration_count_log2 = 6)
-    {
-        if ($iteration_count_log2 < 4 || $iteration_count_log2 > 31)
-        {
-            $iteration_count_log2 = 8;
-        }
-
-        $output = '$H$';
-        $output .= $itoa64[min($iteration_count_log2 + ((PHP_VERSION >= 5) ? 5 : 3), 30)];
-        $output .= $this->_hash_encode64($input, 6, $itoa64);
-
-        return $output;
-    }
-
-    // from phpbb code
-    function _hash_encode64($input, $count, &$itoa64)
+    protected function _hash_encode64(string $input, int $count, string $itoa64): string
     {
         $output = '';
         $i = 0;
@@ -216,17 +168,5 @@ class Phpbb3Authenticate extends BaseAuthenticate {
         while ($i < $count);
 
         return $output;
-    }
-
-    private function unique_id($extra = 'c') {
-        static $dss_seeded = false;
-        global $config;
-        	
-        $val = $config ['rand_seed'] . microtime ();
-        $val = md5 ( $val );
-        $config ['rand_seed'] = md5 ( $config ['rand_seed'] . $val . $extra );
-        	
-        $dss_seeded = true;
-        return substr ( $val, 4, 16 );
     }
 }

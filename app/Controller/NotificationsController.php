@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 App::uses('AppController', 'Controller');
 /**
  * Notifications Controller
@@ -32,8 +34,9 @@ class NotificationsController extends AppController {
 	}
 
 	public function clear() {
+		$this->request->allowMethod('post', 'delete');
 		$this->Notification->deleteAll(array('user_id' => $this->Auth->user('user_id')));
 		$this->Session->setFlash('Notifications cleared.');
-		return $this->redirect($this->referrer);
+		return $this->redirect($this->referer('/', true));
 	}
 }

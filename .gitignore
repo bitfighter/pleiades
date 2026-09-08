@@ -5,6 +5,8 @@
 /lib/Cake/Console/Templates/skel/tmp/
 /plugins
 /vendors
+/vendor
+/node_modules
 /build
 /dist
 /tags

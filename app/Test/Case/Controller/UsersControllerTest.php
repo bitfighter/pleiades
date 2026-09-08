@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 App::uses('UsersController', 'Controller');
 
 /**
@@ -26,7 +27,7 @@ class UsersControllerTest extends ControllerTestCase {
         $this->assertContains("another level by bob", $result);
     }
 
-    public function testViewNonExistantUser() {
+    public function testViewNonExistentUser() {
         $this->setExpectedException('NotFoundException');
         $this->testAction('/users/view/1000');
     }

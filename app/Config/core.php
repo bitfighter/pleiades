@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * This is core configuration file.
  *
@@ -73,9 +75,10 @@ Configure::write('Error', array(
  *
  * @see ErrorHandler for more information on exception handling and configuration.
  */
+App::uses('AppExceptionRenderer', 'Error');
 Configure::write('Exception', array(
         'handler' => 'ErrorHandler::handleException',
-        'renderer' => 'ExceptionRenderer',
+        'renderer' => 'AppExceptionRenderer',
         'log' => true
         ));
 
@@ -318,7 +321,7 @@ Configure::write('Exception', array(
          * By default File is used, but for improved performance you should use APC.
          *
          * Note: 'default' and other application caches should be configured in app/Config/bootstrap.php.
-         *       Please check the comments in boostrap.php for more info on the cache engines available
+         *       Please check the comments in bootstrap.php for more info on the cache engines available
          *       and their settings.
          */
         $engine = 'File';
@@ -355,6 +358,3 @@ Configure::write('Exception', array(
                 'serialize' => ($engine === 'File'),
                 'duration' => $duration
         ));
-
-App::uses('AppExceptionRenderer', 'Error');
-Configure::write('Exception.renderer', 'AppExceptionRenderer');

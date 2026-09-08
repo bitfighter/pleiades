@@ -1,4 +1,8 @@
 <?php
+declare(strict_types=1);
+
+App::uses('AppModel', 'Model');
+
 class Level extends AppModel {
     public $actsAs = array('Search.Searchable');
     public $filterArgs = array(
@@ -6,10 +10,8 @@ class Level extends AppModel {
             'game_type' => array('type' => 'like'),
             'author' => array('type' => 'like'),
             'tags' => array('type' => 'subquery', 'method' => 'findByTags', 'field' => 'Level.id'),
-            'range' => array('type' => 'expression', 'method' => 'makeRangeCondition', 'field' => 'Levels.rating BETWEEN ? AND ?'),
     );
 
-    public $uses = array('User', 'Rating');
     public $belongsTo = array('User' => array('fields' => array('username', 'user_id')));
     public $hasAndBelongsToMany = array('Tag');
     public $validate = array(
@@ -31,7 +33,7 @@ class Level extends AppModel {
      *  - groups of spaces or underscores with length > 0 are changed to underscores
      *  - the appropriate extension is appended
      */
-    public static function stringToFileName($text, $extension = '.level') {
+    public static function stringToFileName(string $text, string $extension = '.level'): string {
         $text = preg_replace('/[^a-zA-Z _]+/', '', $text);
         $text = preg_replace('/^[ _]+/', '', $text);
         $text = preg_replace('/[ _]+$/', '', $text);
@@ -45,7 +47,7 @@ class Level extends AppModel {
     // checks that files have levelgens IFF the level has a script line and sets
     // the levelgen filename as needed
     public function levelgenExistence($check) {
-        $scripts = preg_grep('/^\s*Script\s.*$/', split("\n", $this->data['Level']['content']));
+        $scripts = preg_grep('/^\s*Script\s.*$/', explode("\n", $this->data['Level']['content']));
         $parts = preg_split('/\s+/', array_shift($scripts));
 
         // if the Script line with one or more arguments is found, require a levelgen
@@ -124,12 +126,12 @@ class Level extends AppModel {
 
     public function beforeSave($options = array()) {
         if(!empty($this->data['Level']['content'])) {
-            $teams = preg_grep('/^\s*Team/', split("\n", $this->data['Level']['content']));
+            $teams = preg_grep('/^\s*Team/', explode("\n", $this->data['Level']['content']));
             $this->data['Level']['team_count'] = count($teams);
         }
 
         if(isset($this->data['Level']['content']) || isset($this->data['Level']['levelgen'])) {
-            $this->data['Level']['last_updated'] = date('Y:m:d h:i:s');
+            $this->data['Level']['last_updated'] = date('Y-m-d H:i:s');
         } else {
             unset($this->data['Level']['last_updated']);
         }
@@ -176,8 +178,6 @@ class Level extends AppModel {
 
         $value = $RATINGS[$value];
 
-        $this->read('user_id');
-        
         $rating = $Rating->findByUserIdAndLevelId($user_id, $this->id);
 
         if(empty($rating)) {
